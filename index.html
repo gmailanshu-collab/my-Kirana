@@ -24,14 +24,16 @@
 
   <!-- Supabase JS SDK for Cloud Database & Google Auth -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  
-<script>
-  if (sessionStorage.getItem('redirect_hash')) {
-    const hash = sessionStorage.getItem('redirect_hash');
-    sessionStorage.removeItem('redirect_hash');
-    window.history.replaceState(null, null, hash);
-  }
-</script>
+
+  <script>
+    if (window.location.hash && window.location.hash.includes('access_token')) {
+      sessionStorage.setItem('supabase_auth_hash', window.location.hash);
+    } else if (sessionStorage.getItem('supabase_auth_hash') && !window.location.hash) {
+      const savedHash = sessionStorage.getItem('supabase_auth_hash');
+      sessionStorage.removeItem('supabase_auth_hash');
+      history.replaceState(null, '', window.location.pathname + window.location.search + savedHash);
+    }
+  </script>
 
   <style>
     body {
@@ -935,7 +937,7 @@
       }
     }
 
-    // Save to localStorage
+    // Save to localStorage & auto-sync to Supabase if logged in
     function saveData() {
       try {
         localStorage.setItem(STORE_KEYS.products, JSON.stringify(products));
@@ -943,6 +945,9 @@
         localStorage.setItem(STORE_KEYS.purchases, JSON.stringify(purchases));
         localStorage.setItem(STORE_KEYS.udhar, JSON.stringify(udharList));
         localStorage.setItem(STORE_KEYS.settings, JSON.stringify(settings));
+        if (supabaseClient && currentUser) {
+          syncToSupabase(false);
+        }
       } catch (e) {
         showToast('स्टोरेज भर गया है, कृपया पुराना डेटा बैकअप लेकर साफ करें।', true);
       }
@@ -1744,6 +1749,7 @@
       try {
         supabaseClient = supabase.createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_KEY, {
           auth: {
+            flowType: 'implicit',
             detectSessionInUrl: true,
             persistSession: true,
             autoRefreshToken: true
@@ -1758,8 +1764,9 @@
           currentUser = session?.user || null;
           updateAuthUI();
           if (session && window.location.hash && window.location.hash.includes('access_token')) {
-            window.history.replaceState(null, '', window.location.pathname);
+            history.replaceState(null, '', window.location.pathname + window.location.search);
           }
+          if (currentUser) loadFromSupabase();
         });
         updateSupabaseStatusUI();
       } catch (e) {
@@ -1805,14 +1812,22 @@
         const { data, error } = await supabaseClient.from('shop_backups').select('data').eq('user_id', currentUser.id).single();
         if (data && data.data && !error) {
           const d = data.data;
-          if (d.products) products = d.products;
-          if (d.sales) sales = d.sales;
-          if (d.purchases) purchases = d.purchases;
-          if (d.udharList) udharList = d.udharList;
-          saveData();
+          if (Array.isArray(d.products)) products = d.products;
+          if (Array.isArray(d.sales)) sales = d.sales;
+          if (Array.isArray(d.purchases)) purchases = d.purchases;
+          if (Array.isArray(d.udharList)) udharList = d.udharList;
+          if (d.settings && typeof d.settings === 'object') {
+            settings = { ...settings, ...d.settings };
+          }
+          localStorage.setItem(STORE_KEYS.products, JSON.stringify(products));
+          localStorage.setItem(STORE_KEYS.sales, JSON.stringify(sales));
+          localStorage.setItem(STORE_KEYS.purchases, JSON.stringify(purchases));
+          localStorage.setItem(STORE_KEYS.udhar, JSON.stringify(udharList));
+          localStorage.setItem(STORE_KEYS.settings, JSON.stringify(settings));
           renderCategoryPills();
           renderProducts();
           updateDashboard();
+          updateHeaderShopInfo();
           showToast('क्लाउड से डेटा लोड हो गया');
         }
       } catch (e) {
@@ -1851,8 +1866,11 @@
         return;
       }
       try {
-        const redirectUrl = window.location.origin + window.location.pathname;
-        const { data, error } = await supabaseClient.auth.signInWithOAuth({
+        const basePath = window.location.pathname.endsWith('/')
+          ? window.location.pathname
+          : window.location.pathname.replace(/\/[^/]*$/, '/');
+        const redirectUrl = window.location.origin + basePath;
+        const { error } = await supabaseClient.auth.signInWithOAuth({
           provider: 'google',
           options: {
             redirectTo: redirectUrl,
