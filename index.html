@@ -1858,7 +1858,7 @@
         return;
       }
       try {
-        await supabaseClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.href } });
+        await supabaseClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: 'https://gmailanshu-collab.github.io/my-kirana/' } });
       } catch (e) {
         showToast('Google लॉगिन शुरू नहीं हो सका', true);
       }
