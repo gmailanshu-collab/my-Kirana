@@ -876,7 +876,7 @@
       settings: 'smart_dukan_settings_v1'
     };
 
-    // Developer Supabase Config (यहाँ अपना Supabase URL और Anon Key एक बार डालें)
+    // Developer Supabase Config
     const DEFAULT_SUPABASE_URL = 'https://kimmxbeurboljvwnegmp.supabase.co';
     const DEFAULT_SUPABASE_KEY = 'sb_publishable_OOUxOnvXQSIYVBeuW6mpug_v_IgETM_';
 
@@ -1113,23 +1113,6 @@
           </div>
         `;
       }).join('');
-    }
-
-    // Update Dashboard Stats
-    function updateDashboard() {
-      const today = getTodayStr();
-      document.getElementById('stat-total-products').textContent = products.length;
-      const totalStock = products.reduce((sum, p) => sum + Number(p.stock || 0), 0);
-      document.getElementById('stat-total-stock').textContent = Number.isInteger(totalStock) ? totalStock : totalStock.toFixed(1);
-
-      const todaySalesTotal = sales.filter(s => s.date === today).reduce((sum, s) => sum + Number(s.total || 0), 0);
-      document.getElementById('stat-today-sales').textContent = '₹' + todaySalesTotal.toFixed(0);
-
-      const todayPurchaseTotal = purchases.filter(p => p.date === today).reduce((sum, p) => sum + Number(p.total || 0), 0);
-      document.getElementById('stat-today-purchase').textContent = '₹' + todayPurchaseTotal.toFixed(0);
-
-      const totalUdhar = udharList.reduce((sum, u) => sum + Number(u.remaining || 0), 0);
-      document.getElementById('header-udhar-badge').textContent = '₹' + totalUdhar.toFixed(0);
     }
 
     // ==================== PRODUCT MODAL & CAMERA ====================
@@ -1510,15 +1493,12 @@
       document.getElementById('pay-modal-amount').textContent = `₹${grandTotal.toFixed(2)}`;
       selectedPaymentMode = null;
 
-      // Hide all mode-specific sections initially
       document.getElementById('pay-qr-wrapper').classList.add('hidden');
       document.getElementById('cash-inline-box').classList.add('hidden');
       document.getElementById('udhar-inline-form').classList.add('hidden');
 
-      // Reset mode buttons & proceed button
       updatePaymentModeButtonsUI();
 
-      // Pre-render QR so it's ready when UPI is selected
       const customImg = document.getElementById('pay-custom-qr-img');
       const autoBox = document.getElementById('pay-auto-qr');
       const upiLabel = document.getElementById('pay-upi-label');
@@ -1632,7 +1612,6 @@
           const nowTime = new Date().toLocaleTimeString();
           const taggedItems = cart.map(item => ({ ...item, addedDate: nowDate, addedTime: nowTime }));
           existingUdhar.items = [...taggedItems, ...existingUdhar.items];
-          // Move updated customer to the top
           udharList = [existingUdhar, ...udharList.filter(u => u.id !== existingUdhar.id)];
         } else {
           const nowDate = getTodayStr();
@@ -1645,7 +1624,6 @@
         }
       }
 
-      // Deduct stock for each sold item
       cart.forEach(item => {
         const prod = products.find(p => p.id === item.id);
         if (prod) {
@@ -1663,7 +1641,6 @@
       }, 0);
       const profit = Number((itemProfitSum - discount).toFixed(2));
 
-      // Record the sale
       const sale = {
         id: 'BILL-' + Date.now().toString().slice(-6),
         date: getTodayStr(),
@@ -1678,7 +1655,6 @@
       };
       sales.unshift(sale);
 
-      // Save & refresh UI
       saveData();
       clearCart();
       renderProducts();
@@ -1766,7 +1742,13 @@
         return;
       }
       try {
-        supabaseClient = supabase.createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_KEY);
+        supabaseClient = supabase.createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_KEY, {
+          auth: {
+            detectSessionInUrl: true,
+            persistSession: true,
+            autoRefreshToken: true
+          }
+        });
         supabaseClient.auth.getSession().then(({ data }) => {
           currentUser = data?.session?.user || null;
           updateAuthUI();
@@ -1775,6 +1757,9 @@
         supabaseClient.auth.onAuthStateChange((_event, session) => {
           currentUser = session?.user || null;
           updateAuthUI();
+          if (session && window.location.hash && window.location.hash.includes('access_token')) {
+            window.history.replaceState(null, '', window.location.pathname);
+          }
         });
         updateSupabaseStatusUI();
       } catch (e) {
@@ -1866,9 +1851,21 @@
         return;
       }
       try {
-        await supabaseClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: 'https://gmailanshu-collab.github.io/my-kirana/' } });
+        const redirectUrl = window.location.origin + window.location.pathname;
+        const { data, error } = await supabaseClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: redirectUrl,
+            queryParams: {
+              access_type: 'offline',
+              prompt: 'consent'
+            }
+          }
+        });
+        if (error) throw error;
       } catch (e) {
-        showToast('Google लॉगिन शुरू नहीं हो सका', true);
+        console.error('Google Login Error:', e);
+        showToast('Google लॉगिन शुरू नहीं हो सका: ' + (e.message || ''), true);
       }
     }
 
@@ -2054,6 +2051,11 @@
       document.getElementById('history-modal').classList.remove('hidden');
     }
 
+    function setHistoryTab(tab) {
+      activeHistoryTab = tab;
+      renderHistoryView();
+    }
+
     function calculateSaleProfit(s) {
       if (typeof s.profit === 'number') return Number(s.profit);
       const items = Array.isArray(s.items) ? s.items : [];
@@ -2142,7 +2144,7 @@
     }
 
     function renderHistoryView() {
-      const month = document.getElementById('history-month-picker').value; // YYYY-MM or empty
+      const month = document.getElementById('history-month-picker').value;
       const filteredSales = month ? sales.filter(s => (s.date || '').startsWith(month)) : sales;
       const filteredPurchases = month ? purchases.filter(p => (p.date || '').startsWith(month)) : purchases;
 
