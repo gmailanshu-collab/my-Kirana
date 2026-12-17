@@ -1,7 +1,16 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta http-equiv="refresh" content="0;url=/my-kirana/">
+  <meta charset="utf-8">
+  <title>Redirecting...</title>
 </head>
-<body></body>
+<body>
+  <script>
+    if (window.location.hash) {
+      window.location.href = '/my-kirana/' + window.location.hash;
+    } else {
+      window.location.href = '/my-kirana/';
+    }
+  </script>
+</body>
 </html>
