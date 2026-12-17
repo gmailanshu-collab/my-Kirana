@@ -5,6 +5,13 @@
   <title>Redirecting...</title>
 </head>
 <body>
+    <script>
+  if (window.location.hash) {
+    sessionStorage.setItem('redirect_hash', window.location.hash);
+    window.location.replace('/my-kirana/');
+  }
+</script>
+
   <script>
     if (window.location.hash) {
       window.location.href = '/my-kirana/' + window.location.hash;
