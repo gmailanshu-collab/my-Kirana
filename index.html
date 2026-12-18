@@ -970,7 +970,7 @@
         : 'fa-solid fa-circle-check text-emerald-400 text-base';
       banner.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => banner.classList.add('hidden'), isError ? 5000 : 2600);
+      window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 2600);
     }
 
     function closeModal(id) {
@@ -1802,9 +1802,7 @@
         if (error) throw error;
         if (notify) showToast('क्लाउड पर डेटा सिंक हो गया!');
       } catch (e) {
-        console.error('Supabase Sync Error:', e);
-        const errMsg = e?.message || e?.details || JSON.stringify(e);
-        if (notify) showToast('सिंक फेल: ' + errMsg, true);
+        if (notify) showToast('सिंक फेल: इंटरनेट या डेटाबेस चेक करें', true);
       }
     }
 
@@ -1890,11 +1888,43 @@
     }
 
     async function signOutGoogle() {
-      if (supabaseClient) await supabaseClient.auth.signOut();
+      if (supabaseClient) {
+        try {
+          await supabaseClient.auth.signOut();
+        } catch (e) {
+          console.error('Sign out error:', e);
+        }
+      }
       currentUser = null;
+      cart = [];
+      products = [];
+      sales = [];
+      purchases = [];
+      udharList = [];
+      settings = {
+        shopName: 'मेरी स्मार्ट दुकान',
+        shopPhone: '',
+        upiId: '',
+        customQr: ''
+      };
+
+      Object.values(STORE_KEYS).forEach((key) => {
+        try {
+          localStorage.removeItem(key);
+        } catch (e) {
+          console.error('Local storage clear error:', e);
+        }
+      });
+
+      loadDemoProducts(true);
+      updateCartUI();
+      renderCategoryPills();
+      renderProducts();
+      updateDashboard();
+      updateHeaderShopInfo();
       updateAuthUI();
       closeModal('auth-modal');
-      showToast('लॉगआउट हो गया');
+      showToast('लॉगआउट हो गया और पुराना डेटा साफ कर दिया गया');
     }
 
     function exportBackup() {
