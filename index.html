@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#131921" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="मेरी स्मार्ट दुकान" />
+  <link id="pwa-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23131921'/%3E%3Crect x='22' y='28' width='84' height='72' rx='16' fill='%23fbbf24'/%3E%3Ctext x='64' y='79' font-size='50' font-family='Inter,Arial,sans-serif' font-weight='800' text-anchor='middle' fill='%230f172a'%3E%E2%82%B9%3C/text%3E%3C/svg%3E" />
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" href="" />
   <title>मेरी स्मार्ट दुकान - Inventory, Scan & Billing</title>
 
   <!-- Tailwind CSS -->
@@ -117,7 +125,10 @@
       <div class="flex items-center justify-between gap-2 mb-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center font-extrabold text-lg shrink-0 shadow">
-            <i class="fa-solid fa-store"></i>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-6 h-6" aria-hidden="true">
+              <rect x="6" y="10" width="52" height="44" rx="11" fill="#0f172a" />
+              <text x="32" y="42" font-size="28" font-family="Inter,Arial,sans-serif" font-weight="800" text-anchor="middle" fill="#fbbf24">₹</text>
+            </svg>
           </div>
           <div class="truncate">
             <h1 id="header-shop-name" class="font-bold text-base sm:text-lg leading-tight truncate">मेरी स्मार्ट दुकान</h1>
@@ -135,13 +146,13 @@
             <span class="hidden sm:inline">मेरा QR / सेटिंग</span>
           </button>
 
-          <!-- Sales History Button -->
-          <button onclick="openSalesHistory()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition active:scale-95" title="बिक्री इतिहास">
-            <i class="fa-solid fa-clock-rotate-left text-sky-400"></i>
-            <span class="hidden sm:inline">बिक्री</span>
+          <!-- Install App Button (PWA) -->
+          <button id="install-app-btn" onclick="triggerInstallApp()" class="hidden items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition active:scale-95 shadow" title="फोन में ऐप इंस्टॉल करें">
+            <i class="fa-solid fa-download"></i>
+            <span class="hidden sm:inline">इंस्टॉल</span>
           </button>
 
-          <!-- Udhar / Credit Khata Button -->
+          <!-- Sales History Button -->
           <button onclick="openUdharModal()" class="relative flex items-center gap-1.5 bg-rose-950/80 hover:bg-rose-900 border border-rose-700/70 text-rose-100 px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition active:scale-95" title="उधारी खाता (किस पर कितना उधार है)">
             <i class="fa-solid fa-book-open text-rose-400"></i>
             <span class="hidden sm:inline">उधारी</span>
@@ -760,28 +771,50 @@
 
         <!-- Backup & Restore -->
         <div class="space-y-2">
-          <p class="text-xs font-bold text-slate-600">डेटा बैकअप और रीस्टोर (JSON फाइल):</p>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-slate-600">डेटा बैकअप और रीस्टोर (JSON फाइल):</p>
+            <span id="backup-last-info" class="text-[10px] text-slate-400"></span>
+          </div>
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="exportBackup()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+            <button type="button" onclick="exportBackup()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition active:scale-95">
               <i class="fa-solid fa-download"></i> बैकअप डाउनलोड करें
             </button>
-            <label class="cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+            <label class="cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition active:scale-95">
               <i class="fa-solid fa-file-import"></i> बैकअप रीस्टोर करें
-              <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+              <input id="json-backup-input" type="file" accept=".json,application/json" onchange="importBackup(event)" class="hidden" />
             </label>
           </div>
+          <div id="json-restore-confirm" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
+            <p id="json-restore-summary" class="text-xs font-bold text-amber-900"></p>
+            <div class="flex gap-2">
+              <button type="button" onclick="applyPendingJsonRestore()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2 rounded-lg text-xs">
+                हाँ, डेटा रीस्टोर करें
+              </button>
+              <button type="button" onclick="cancelPendingJsonRestore()" class="px-3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2 rounded-lg text-xs">
+                रद्द करें
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- ==================== MODAL 8: UDHAR KHATA ==================== -->
-  <div id="udhar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl animate-slide-up">
-      <div class="px-5 py-4 bg-rose-600 text-white flex items-center justify-between rounded-t-3xl shrink-0">
-        <div>
-          <h2 class="text-lg font-extrabold">उधारी खाता (Credit Khata)</h2>
-          <p class="text-xs text-rose-100">कुल बाकी उधारी: <strong id="udhar-modal-total">₹0</strong></p>
+        <!-- CSV Import & Export -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-slate-600">प्रोडक्ट CSV इंपोर्ट / एक्सपोर्ट:</p>
+            <button type="button" onclick="downloadSampleCSV()" class="text-[11px] font-bold text-amber-700 hover:underline">
+              सैंपल CSV डाउनलोड
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportProductsCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-file-csv text-emerald-600"></i> CSV एक्सपोर्ट करें
+            </button>
+            <label class="cursor-pointer bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-file-csv text-amber-600"></i> CSV इंपोर्ट करें
+              <input type="file" accept=".csv,text/csv" onchange="importProductsCSV(event)" class="hidden" />
+            </label>
+          </div>
+          <p class="text-[10px] text-slate-500">कॉलम: <span class="font-mono">name, price, buyPrice, stock, unit, category, barcode</span></p>
         </div>
         <button onclick="closeModal('udhar-modal')" class="w-9 h-9 rounded-full bg-rose-700 hover:bg-rose-800 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
@@ -912,6 +945,7 @@
 
     // Initialize App on Load
     window.addEventListener('DOMContentLoaded', () => {
+      setupDynamicPWA();
       loadData();
       if (products.length === 0) {
         loadDemoProducts(true);
@@ -923,20 +957,122 @@
       initSupabase();
     });
 
-    // Load from localStorage
-    function loadData() {
+    // ==================== PWA INSTALL (DYNAMIC MANIFEST) ====================
+    let deferredInstallPrompt = null;
+
+    function createShopIconDataUrl(size = 192) {
       try {
-        products = JSON.parse(localStorage.getItem(STORE_KEYS.products)) || [];
-        sales = JSON.parse(localStorage.getItem(STORE_KEYS.sales)) || [];
-        purchases = JSON.parse(localStorage.getItem(STORE_KEYS.purchases)) || [];
-        udharList = JSON.parse(localStorage.getItem(STORE_KEYS.udhar)) || [];
-        const savedSettings = JSON.parse(localStorage.getItem(STORE_KEYS.settings));
-        if (savedSettings) settings = { ...settings, ...savedSettings };
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#131921';
+        ctx.beginPath();
+        ctx.roundRect(0, 0, size, size, size * 0.22);
+        ctx.fill();
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.roundRect(size * 0.18, size * 0.22, size * 0.64, size * 0.56, size * 0.12);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `800 ${Math.round(size * 0.34)}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('₹', size * 0.5, size * 0.52);
+        return canvas.toDataURL('image/png');
       } catch (e) {
-        console.error('Data load error', e);
+        return '';
       }
     }
 
+    function setupDynamicPWA() {
+      const icon192 = createShopIconDataUrl(192);
+      const icon512 = createShopIconDataUrl(512);
+      if (icon192) {
+        const appleLink = document.getElementById('pwa-apple-icon');
+        if (appleLink) appleLink.href = icon192;
+        const favLink = document.getElementById('pwa-favicon');
+        if (favLink) favLink.href = icon192;
+      }
+      try {
+        const manifest = {
+          name: settings.shopName || 'मेरी स्मार्ट दुकान',
+          short_name: 'स्मार्ट दुकान',
+          start_url: window.location.pathname || './',
+          scope: './',
+          display: 'standalone',
+          background_color: '#f1f5f9',
+          theme_color: '#131921',
+          icons: [
+            ...(icon192 ? [{ src: icon192, sizes: '192x192', type: 'image/png' }] : []),
+            ...(icon512 ? [{ src: icon512, sizes: '512x512', type: 'image/png' }] : [])
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.getElementById('pwa-manifest-link');
+        if (link) link.href = url;
+      } catch (e) {
+        console.error('Manifest setup error:', e);
+      }
+
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const installBtn = document.getElementById('install-app-btn');
+      if (isStandalone && installBtn) {
+        installBtn.classList.add('hidden');
+        installBtn.classList.remove('flex');
+      } else if (!isStandalone && isIos && installBtn) {
+        installBtn.classList.remove('hidden');
+        installBtn.classList.add('flex');
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+      if (isStandalone) return;
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const installBtn = document.getElementById('install-app-btn');
+      if (installBtn) {
+        installBtn.classList.remove('hidden');
+        installBtn.classList.add('flex');
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const installBtn = document.getElementById('install-app-btn');
+      if (installBtn) {
+        installBtn.classList.add('hidden');
+        installBtn.classList.remove('flex');
+      }
+      showToast('ऐप सफलतापूर्वक इंस्टॉल हो गया!');
+    });
+
+    async function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (outcome === 'accepted') {
+          showToast('ऐप इंस्टॉल हो रहा है!');
+          const installBtn = document.getElementById('install-app-btn');
+          if (installBtn) installBtn.classList.add('hidden');
+        }
+        return;
+      }
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (isIos) {
+        showToast('iPhone में: Safari के Share (↑) → Add to Home Screen दबाएं');
+      } else {
+        showToast('Chrome के ⋮ मेनू से "Install app" या "Add to Home screen" चुनें');
+      }
+    }
+
+    // Load from localStorage
     // Save to localStorage & auto-sync to Supabase if logged in
     function saveData() {
       try {
@@ -1709,8 +1845,14 @@
       document.getElementById('label-modal').classList.remove('hidden');
     }
 
-    // ==================== SETTINGS & BACKUP ====================
+    // ==================== SETTINGS, BACKUP & CSV ====================
     function openSettingsModal() {
+      cancelPendingJsonRestore();
+      const lastExport = localStorage.getItem('smart_dukan_last_backup_at');
+      const infoEl = document.getElementById('backup-last-info');
+      if (infoEl) {
+        infoEl.textContent = lastExport ? `आखिरी: ${lastExport}` : '';
+      }
       document.getElementById('set-shop-name').value = settings.shopName;
       document.getElementById('set-shop-phone').value = settings.shopPhone;
       document.getElementById('set-upi-id').value = settings.upiId;
@@ -1927,38 +2069,128 @@
       showToast('लॉगआउट हो गया और पुराना डेटा साफ कर दिया गया');
     }
 
+    function loadData() {
+      try {
+        products = JSON.parse(localStorage.getItem(STORE_KEYS.products)) || [];
+        sales = JSON.parse(localStorage.getItem(STORE_KEYS.sales)) || [];
+        purchases = JSON.parse(localStorage.getItem(STORE_KEYS.purchases)) || [];
+        udharList = JSON.parse(localStorage.getItem(STORE_KEYS.udhar)) || [];
+        const savedSettings = JSON.parse(localStorage.getItem(STORE_KEYS.settings));
+        if (savedSettings) settings = { ...settings, ...savedSettings };
+      } catch (e) {
+        console.error('Data load error', e);
+      }
+    }
+
+    let pendingJsonBackupData = null;
+
+    function cancelPendingJsonRestore() {
+      pendingJsonBackupData = null;
+      const box = document.getElementById('json-restore-confirm');
+      const input = document.getElementById('json-backup-input');
+      if (box) box.classList.add('hidden');
+      if (input) input.value = '';
+    }
+
     function exportBackup() {
-      const data = JSON.stringify({ products, sales, purchases, udharList, settings }, null, 2);
-      const blob = new Blob([data], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `smart-dukan-backup-${getTodayStr()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('बैकअप डाउनलोड हो गया');
+      try {
+        const exportedAt = new Date().toISOString();
+        const payload = {
+          app: 'smart-dukan',
+          version: 1,
+          exportedAt,
+          shopName: settings.shopName || 'मेरी स्मार्ट दुकान',
+          products,
+          sales,
+          purchases,
+          udharList,
+          settings
+        };
+        const data = JSON.stringify(payload, null, 2);
+        const blob = new Blob([data], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const safeShop = (settings.shopName || 'smart-dukan').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'smart-dukan';
+        a.download = `${safeShop}-backup-${getTodayStr()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        const stamp = `${getTodayStr()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        localStorage.setItem('smart_dukan_last_backup_at', stamp);
+        const infoEl = document.getElementById('backup-last-info');
+        if (infoEl) infoEl.textContent = `आखिरी: ${stamp}`;
+        showToast('JSON बैकअप डाउनलोड हो गया');
+      } catch (err) {
+        console.error('Export backup error:', err);
+        showToast('बैकअप डाउनलोड करने में त्रुटि हुई', true);
+      }
+    }
+
+    function applyPendingJsonRestore() {
+      if (!pendingJsonBackupData) return;
+      try {
+        const d = pendingJsonBackupData;
+        if (Array.isArray(d.products)) products = d.products;
+        if (Array.isArray(d.sales)) sales = d.sales;
+        if (Array.isArray(d.purchases)) purchases = d.purchases;
+        if (Array.isArray(d.udharList)) udharList = d.udharList;
+        if (d.settings && typeof d.settings === 'object') {
+          settings = { ...settings, ...d.settings };
+        }
+        saveData();
+        renderCategoryPills();
+        renderProducts();
+        updateDashboard();
+        updateHeaderShopInfo();
+        cancelPendingJsonRestore();
+        closeModal('settings-modal');
+        showToast('JSON बैकअप सफलतापूर्वक रीस्टोर हो गया');
+      } catch (err) {
+        console.error('Apply JSON restore error:', err);
+        showToast('बैकअप रीस्टोर करने में त्रुटि हुई', true);
+      }
     }
 
     function importBackup(e) {
-      const file = e.target.files[0];
+      const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = ev => {
         try {
-          const d = JSON.parse(ev.target.result);
-          if (d.products) products = d.products;
-          if (d.sales) sales = d.sales;
-          if (d.purchases) purchases = d.purchases;
-          if (d.udharList) udharList = d.udharList;
-          if (d.settings) settings = { ...settings, ...d.settings };
-          saveData();
-          renderProducts();
-          updateDashboard();
-          updateHeaderShopInfo();
-          closeModal('settings-modal');
-          showToast('बैकअप सफलतापूर्वक रीस्टोर हो गया');
-        } catch {
-          showToast('गलत बैकअप फाइल', true);
+          const d = JSON.parse(String(ev.target.result || ''));
+          const hasValidSection =
+            Array.isArray(d?.products) ||
+            Array.isArray(d?.sales) ||
+            Array.isArray(d?.purchases) ||
+            Array.isArray(d?.udharList) ||
+            (d?.settings && typeof d.settings === 'object');
+
+          if (!hasValidSection) {
+            showToast('यह वैध स्मार्ट दुकान JSON बैकअप फाइल नहीं है', true);
+            e.target.value = '';
+            return;
+          }
+
+          pendingJsonBackupData = d;
+          const pCount = Array.isArray(d.products) ? d.products.length : 0;
+          const sCount = Array.isArray(d.sales) ? d.sales.length : 0;
+          const uCount = Array.isArray(d.udharList) ? d.udharList.length : 0;
+
+          const box = document.getElementById('json-restore-confirm');
+          const summary = document.getElementById('json-restore-summary');
+          if (box && summary) {
+            summary.textContent = `फाइल मिली: ${pCount} प्रोडक्ट, ${sCount} बिल, ${uCount} उधार खाते। क्या मौजूदा डेटा बदलकर इसे रीस्टोर करें?`;
+            box.classList.remove('hidden');
+          } else {
+            applyPendingJsonRestore();
+          }
+        } catch (err) {
+          console.error('Import JSON backup error:', err);
+          showToast('गलत या खराब JSON बैकअप फाइल', true);
+          e.target.value = '';
         }
       };
       reader.readAsText(file);
